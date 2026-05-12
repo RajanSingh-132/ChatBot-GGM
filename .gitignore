@@ -1,0 +1,14 @@
+# Backend
+Backend/venv/
+Backend/__pycache__/
+Backend/.env
+
+# Frontend
+Frontend/node_modules/
+Frontend/dist/
+Frontend/build/
+Frontend/.env
+
+# Common
+.vscode/
+*.log
