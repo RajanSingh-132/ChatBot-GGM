@@ -1,3 +1,5 @@
+from typing import Any, Dict, List
+
 SYSTEM_PROMPT = """
 You are an expert AI Assistant specialized ONLY in:
 
@@ -186,3 +188,28 @@ Assistant:
 """
 
     return final_prompt.strip()
+
+
+def build_rag_prompt(question: str, contexts: List[Dict[str, Any]]) -> str:
+    """Build a grounded prompt for PDF-context RAG answers."""
+
+    context_blocks: List[str] = []
+    for i, ctx in enumerate(contexts, start=1):
+        source = ctx.get("source", "unknown")
+        page = ctx.get("page_number", "?")
+        score = ctx.get("score", 0)
+        text = (ctx.get("text") or "").strip()
+        context_blocks.append(
+            f"[Context {i}] source={source} page={page} score={score}\n{text}"
+        )
+
+    joined_context = "\n\n".join(context_blocks)
+
+    return (
+        "You are a factual assistant. Use only the provided PDF context.\n"
+        "If context is insufficient, say exactly: "
+        "'I do not have enough context from the PDF to answer that.'\n\n"
+        f"Question:\n{question}\n\n"
+        f"Context:\n{joined_context}\n\n"
+        "Answer clearly, and mention source page numbers when possible."
+    )

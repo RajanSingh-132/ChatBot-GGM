@@ -3,6 +3,7 @@ uvicorn
 pymongo
 python-dotenv
 pydantic
+boto3
 groq
 PyJWT
 python-jose
@@ -10,3 +11,4 @@ passlib
 bcrypt
 python-multipart
 email-validator
+pypdf

@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from routes.chat_routes import router as chat_router
 from routes.auth_routes import router as auth_router
+from routes.rag_routes import router as rag_router
 from mongo_client import MongoDBClient
 from utils.request_tracker import tracker
 from dotenv import load_dotenv
@@ -53,6 +54,7 @@ app.add_middleware(
 # ==========================
 app.include_router(auth_router, prefix="/auth")
 app.include_router(chat_router)
+app.include_router(rag_router)
 
 # ==========================
 # Health Check / Root Route

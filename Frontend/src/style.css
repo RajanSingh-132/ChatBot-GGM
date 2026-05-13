@@ -310,6 +310,69 @@ body {
     radial-gradient(circle at 80% 10%, rgba(176, 87, 255, 0.16) 0%, transparent 40%);
 }
 
+.rag-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line-soft);
+  background: rgba(10, 6, 23, 0.38);
+}
+
+.rag-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rag-upload-btn {
+  padding: 9px 14px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(255, 79, 191, 0.9), rgba(176, 87, 255, 0.9));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rag-upload-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.rag-source-select {
+  max-width: 280px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+  font-size: 13px;
+}
+
+.rag-source-select option {
+  background: #221138;
+  color: #fff;
+}
+
+.rag-toolbar-right {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.rag-upload-message {
+  padding: 8px 20px;
+  font-size: 12px;
+  color: #ffd8f4;
+  background: rgba(255, 79, 191, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 
 /* ================= CHAT BOX ================= */
 
@@ -511,21 +574,28 @@ body {
 
 .input-box {
   display: flex;
-  padding: 16px 20px 20px;
-  gap: 12px;
+  flex-direction: column;
+  padding: 10px 16px 10px;
+  gap: 6px;
   background: rgba(10, 6, 23, 0.65);
   backdrop-filter: blur(15px);
   border-top: 1px solid var(--line-soft);
 }
 
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+
 .input-box textarea {
   flex: 1;
   resize: none;
-  padding: 14px 16px;
-  border-radius: 16px;
+  padding: 10px 12px;
+  border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   outline: none;
-  font-size: 15px;
+  font-size: 14px;
+  min-height: 44px;
   background: rgba(255, 255, 255, 0.06);
   color: white;
 }
@@ -539,8 +609,41 @@ body {
   color: rgba(255, 255, 255, 0.5);
 }
 
-.input-box button {
-  padding: 12px 24px;
+.upload-icon-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.upload-icon-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 121, 202, 0.5);
+  background: rgba(255, 121, 202, 0.14);
+}
+
+.upload-icon-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.upload-icon-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.input-box .action-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
   background: linear-gradient(135deg, var(--pink-1), var(--pink-3));
   color: white;
   border: none;
@@ -548,10 +651,49 @@ body {
   cursor: pointer;
   font-weight: 700;
   box-shadow: 0 12px 28px rgba(255, 79, 191, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.input-box button:hover {
+.input-box .action-btn:hover {
   transform: translateY(-1px);
+}
+
+.input-box .action-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.input-box .action-btn.send-mode svg {
+  width: 21px;
+  height: 21px;
+}
+
+.input-box .action-btn.listening {
+  animation: pulseListen 1.2s ease-in-out infinite;
+  box-shadow: 0 0 0 3px rgba(255, 121, 202, 0.3), 0 12px 28px rgba(255, 79, 191, 0.45);
+}
+
+.upload-status {
+  padding: 0 2px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #ffd8f4;
+}
+
+@keyframes pulseListen {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 
@@ -657,15 +799,49 @@ body {
     padding: 18px 14px;
   }
 
+  .rag-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 12px 14px;
+  }
+
+  .rag-toolbar-left {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rag-source-select {
+    max-width: none;
+  }
+
+  .rag-upload-message {
+    padding: 8px 14px;
+  }
+
   .message {
     max-width: 88%;
   }
 
   .input-box {
-    padding: 12px 12px 14px;
+    padding: 8px 10px 8px;
   }
 
-  .input-box button {
-    padding: 12px 16px;
+  .input-row {
+    gap: 6px;
+  }
+
+  .input-box .action-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .upload-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .upload-status {
+    padding: 0 2px;
   }
 }

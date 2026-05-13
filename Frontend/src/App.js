@@ -19,6 +19,7 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const [chats, setChats] = useState([createInitialChat()]);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   const [activeChatId, setActiveChatId] = useState(chats[0].id);
 
@@ -54,6 +55,7 @@ function App() {
           : chat
       )
     );
+    setRefreshTick((prev) => prev + 1);
   };
 
   /* ================= LOGOUT ================= */
@@ -122,6 +124,7 @@ function App() {
           chat={activeChat}
           chats={chats}
           setChats={setChats}
+          refreshTick={refreshTick}
         />
 
       </div>

@@ -61,23 +61,27 @@ const saveToken = (token) => {
   localStorage.setItem("token", token);
 };
 
+const getAuthHeaders = () => {
+  const token =
+    localStorage.getItem("access_token") ||
+    localStorage.getItem("token") ||
+    localStorage.getItem("jwt") ||
+    sessionStorage.getItem("access_token") ||
+    sessionStorage.getItem("token") ||
+    "";
+
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
 export const sendMessage = async (message) => {
   try {
-    const token =
-      localStorage.getItem("access_token") ||
-      localStorage.getItem("token") ||
-      localStorage.getItem("jwt") ||
-      sessionStorage.getItem("access_token") ||
-      sessionStorage.getItem("token") ||
-      "";
-
     const res = await apiClient.post(
       "/chat",
       message,
       {
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...getAuthHeaders(),
         },
       }
     );
@@ -99,6 +103,85 @@ export const sendMessage = async (message) => {
         error?.response?.status === 401
           ? "Unauthorized. Please login again."
           : "⚠️ Unable to reach AI server.",
+    };
+  }
+};
+
+export const uploadPdf = async (file, sourceName = "") => {
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    if (sourceName.trim()) {
+      formData.append("source_name", sourceName.trim());
+    }
+
+    const res = await apiClient.post("/rag/upload", formData, {
+      headers: {
+        ...getAuthHeaders(),
+      },
+      // PDF parsing + embedding can take longer than normal chat calls.
+      timeout: 300000,
+    });
+
+    return { success: true, data: res.data };
+  } catch (error) {
+    const isTimeout =
+      error?.code === "ECONNABORTED" ||
+      String(error?.message || "").toLowerCase().includes("timeout");
+
+    if (isTimeout) {
+      return {
+        success: false,
+        error:
+          "Upload is taking longer than expected. Please wait a bit and try again.",
+      };
+    }
+
+    return {
+      success: false,
+      error:
+        error?.response?.data?.detail ||
+        "PDF upload failed. Please try again.",
+    };
+  }
+};
+
+export const getUploadedPdfs = async () => {
+  try {
+    const res = await apiClient.get("/rag/uploads", {
+      headers: {
+        ...getAuthHeaders(),
+      },
+    });
+    return { success: true, data: res.data };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error?.response?.data?.detail ||
+        "Failed to fetch uploaded PDFs.",
+    };
+  }
+};
+
+export const sendPdfMessage = async ({ message, source, top_k = 5 }) => {
+  try {
+    const res = await apiClient.post(
+      "/rag/chat",
+      { message, source, top_k },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeaders(),
+        },
+      }
+    );
+    return res.data;
+  } catch (error) {
+    return {
+      response:
+        error?.response?.data?.detail ||
+        "Unable to answer from uploaded PDF.",
     };
   }
 };
