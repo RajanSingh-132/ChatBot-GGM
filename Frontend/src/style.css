@@ -302,6 +302,7 @@ body {
 /* ================= CHAT CONTAINER ================= */
 
 .chat-container {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: calc(100vh - var(--header-height));
@@ -389,11 +390,25 @@ body {
   padding: 12px 16px;
   border-radius: 16px;
   margin: 10px 0;
-  max-width: 72%;
+  max-width: 100%;
   line-height: 1.45;
   font-size: 14px;
   animation: fadeIn 0.25s ease;
   white-space: pre-wrap;
+}
+
+.message-wrap {
+  position: relative;
+  width: fit-content;
+  max-width: 72%;
+}
+
+.message-wrap.user {
+  margin-left: auto;
+}
+
+.message-wrap.bot {
+  margin-right: auto;
 }
 
 .message p {
@@ -411,7 +426,6 @@ body {
 .message.user {
   background: linear-gradient(135deg, var(--pink-1), var(--pink-2));
   color: #1a0827;
-  margin-left: auto;
   font-weight: 600;
   box-shadow: 0 10px 24px var(--shadow-pink);
 }
@@ -420,6 +434,73 @@ body {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: var(--text-main);
+  padding-right: 52px;
+  padding-bottom: 20px;
+}
+
+.copy-response-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-2px) scale(0.96);
+  transition: background 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+
+.message-wrap.bot:hover .copy-response-btn,
+.message-wrap.bot:focus-within .copy-response-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.copy-response-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.copy-response-btn.copied {
+  background: rgba(88, 221, 155, 0.2);
+}
+
+.copy-response-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.scroll-down-btn {
+  position: absolute;
+  left: 50%;
+  bottom: 84px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #f0f0f0;
+  color: #111;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  transform: translateX(-50%);
+}
+
+.scroll-down-btn svg {
+  width: 20px;
+  height: 20px;
 }
 
 
@@ -609,37 +690,6 @@ body {
   color: rgba(255, 255, 255, 0.5);
 }
 
-.upload-icon-btn {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-main);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-}
-
-.upload-icon-btn:hover {
-  transform: translateY(-1px);
-  border-color: rgba(255, 121, 202, 0.5);
-  background: rgba(255, 121, 202, 0.14);
-}
-
-.upload-icon-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.upload-icon-btn svg {
-  width: 19px;
-  height: 19px;
-}
-
 .input-box .action-btn {
   width: 44px;
   height: 44px;
@@ -674,14 +724,6 @@ body {
 .input-box .action-btn.listening {
   animation: pulseListen 1.2s ease-in-out infinite;
   box-shadow: 0 0 0 3px rgba(255, 121, 202, 0.3), 0 12px 28px rgba(255, 79, 191, 0.45);
-}
-
-.upload-status {
-  padding: 0 2px;
-  margin-bottom: 6px;
-  font-size: 11px;
-  line-height: 1.35;
-  color: #ffd8f4;
 }
 
 @keyframes pulseListen {
@@ -823,6 +865,20 @@ body {
     max-width: 88%;
   }
 
+  .copy-response-btn {
+    right: 10px;
+    bottom: 8px;
+    width: 26px;
+    height: 26px;
+  }
+
+  .scroll-down-btn {
+    left: 50%;
+    bottom: 78px;
+    width: 40px;
+    height: 40px;
+  }
+
   .input-box {
     padding: 8px 10px 8px;
   }
@@ -836,12 +892,4 @@ body {
     height: 40px;
   }
 
-  .upload-icon-btn {
-    width: 40px;
-    height: 40px;
-  }
-
-  .upload-status {
-    padding: 0 2px;
-  }
 }

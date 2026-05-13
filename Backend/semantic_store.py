@@ -1,5 +1,7 @@
 import logging
 import os
+import json
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
@@ -19,9 +21,9 @@ MIN_CHUNK_LENGTH = 50
 
 
 class SemanticStore:
-    """PDF -> chunks -> embeddings -> Zsave collection."""
+    """Documents -> chunks -> embeddings -> RAG collection."""
 
-    COLLECTION_NAME = "Zsave"
+    COLLECTION_NAME = MongoDBClient.ZSAVE_COLLECTION
 
     def __init__(self, mongo_client: Optional[MongoDBClient] = None, embedding_client: Optional[EmbeddingClient] = None):
         self.mongo = mongo_client or MongoDBClient()
@@ -62,6 +64,7 @@ class SemanticStore:
                     "text": chunk["text"],
                     "embedding": embedding,
                     "char_count": len(chunk["text"]),
+                    "created_at": datetime.utcnow(),
                 }
             )
 
@@ -69,6 +72,82 @@ class SemanticStore:
         inserted = len(result.inserted_ids)
         logger.info(f"[STORE] Inserted {inserted} chunks into '{self.COLLECTION_NAME}'")
         return inserted
+
+    def ingest_json_file(self, json_path: str, source_label: Optional[str] = None) -> int:
+        if not os.path.exists(json_path):
+            raise FileNotFoundError(f"JSON not found: {json_path}")
+
+        with open(json_path, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+
+        if not isinstance(payload, list):
+            raise ValueError("Expected a JSON array of chunk objects.")
+
+        label = source_label or os.path.splitext(os.path.basename(json_path))[0]
+        chunks = self._extract_chunks_from_json(payload)
+        if not chunks:
+            logger.warning("[STORE] No valid chunks found in JSON.")
+            return 0
+
+        texts = [row["text"] for row in chunks]
+        embeddings = self.embedder.get_embeddings_batch(texts)
+
+        documents = []
+        for i, (chunk, embedding) in enumerate(zip(chunks, embeddings)):
+            documents.append(
+                {
+                    "source": label,
+                    "json_path": json_path,
+                    "chunk_index": i,
+                    "total_chunks": len(chunks),
+                    "page_number": chunk.get("page_number", 1),
+                    "title": chunk.get("title", ""),
+                    "summary": chunk.get("summary", ""),
+                    "keywords": chunk.get("keywords", []),
+                    "text": chunk["text"],
+                    "embedding": embedding,
+                    "char_count": len(chunk["text"]),
+                    "created_at": datetime.utcnow(),
+                }
+            )
+
+        result = self.collection.insert_many(documents)
+        inserted = len(result.inserted_ids)
+        logger.info(f"[STORE] Inserted {inserted} JSON chunks into '{self.COLLECTION_NAME}'")
+        return inserted
+
+    @staticmethod
+    def _extract_chunks_from_json(payload: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        chunks: List[Dict[str, Any]] = []
+
+        for i, row in enumerate(payload):
+            if not isinstance(row, dict):
+                continue
+
+            content = str(row.get("content") or "").strip()
+            if len(content) < MIN_CHUNK_LENGTH:
+                continue
+
+            page_number = row.get("page_number")
+            if not isinstance(page_number, int) or page_number <= 0:
+                page_number = i + 1
+
+            keywords = row.get("keywords") or []
+            if not isinstance(keywords, list):
+                keywords = []
+            keywords = [str(k).strip() for k in keywords if str(k).strip()]
+
+            chunks.append(
+                {
+                    "title": str(row.get("topic") or "").strip(),
+                    "summary": str(row.get("summary") or "").strip(),
+                    "keywords": keywords,
+                    "page_number": page_number,
+                    "text": content,
+                }
+            )
+
+        return chunks
 
     def _extract_pages(self, pdf_path: str) -> List[Dict[str, Any]]:
         pages = []

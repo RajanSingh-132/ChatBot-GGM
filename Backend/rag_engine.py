@@ -43,19 +43,33 @@ class RAGEngine:
         question: str,
         source: Optional[str] = None,
         top_k: int = 5,
+        history: Optional[List[Dict[str, Any]]] = None,
+        retrieval_query: Optional[str] = None,
+        min_score: float = 0.1,
     ) -> Dict[str, Any]:
-        chunks = self.retriever.retrieve(query=question, top_k=top_k, source=source)
+        lookup_query = (retrieval_query or question or "").strip()
+        chunks = self.retriever.retrieve(
+            query=lookup_query,
+            top_k=top_k,
+            source=source,
+            min_score=min_score,
+        )
         if not chunks:
             return {
-                "answer": "I could not find relevant content in the stored PDF collection.",
+                "answer": "I do not have enough context from the stored data to answer that.",
                 "contexts": [],
             }
 
-        answer = self._answer_from_context(question=question, chunks=chunks)
+        answer = self._answer_from_context(question=question, chunks=chunks, history=history)
         return {"answer": answer, "contexts": chunks}
 
-    def _answer_from_context(self, question: str, chunks: List[Dict[str, Any]]) -> str:
-        prompt = build_rag_prompt(question=question, contexts=chunks)
+    def _answer_from_context(
+        self,
+        question: str,
+        chunks: List[Dict[str, Any]],
+        history: Optional[List[Dict[str, Any]]] = None,
+    ) -> str:
+        prompt = build_rag_prompt(question=question, contexts=chunks, history=history)
 
         if self.llm is None:
             return "Groq API key not configured. Retrieval worked, but answer generation is disabled."
@@ -67,7 +81,7 @@ class RAGEngine:
                     {"role": "system", "content": "Answer strictly from provided context."},
                     {"role": "user", "content": prompt},
                 ],
-                max_tokens=700,
+                max_tokens=1000,
                 temperature=0.2,
             )
             return response.choices[0].message.content.strip()

@@ -14,7 +14,7 @@ function Header({ toggleSidebar, onRefreshActiveChat }) {
         className="refresh-btn"
         onClick={onRefreshActiveChat}
       >
-        Refresh
+        Reset
       </button>
     </div>
   );

@@ -1,10 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+import logging
 from routes.chat_routes import router as chat_router
 from routes.auth_routes import router as auth_router
 from routes.rag_routes import router as rag_router
 from mongo_client import MongoDBClient
-from utils.request_tracker import tracker
+from services.rag_bootstrap import bootstrap_json_knowledge
 from dotenv import load_dotenv
 
 # ==========================
@@ -16,6 +17,7 @@ load_dotenv()
 # FastAPI App
 # ==========================
 app = FastAPI(title="AI Chatbot with MongoDB")
+logger = logging.getLogger(__name__)
 
 # ==========================
 # MongoDB Instance
@@ -29,6 +31,10 @@ mongo = MongoDBClient()
 def startup_db():
     mongo.connect_with_retry()
     app.state.mongo = mongo
+    try:
+        bootstrap_json_knowledge()
+    except Exception as exc:
+        logger.error(f"[RAG] Bootstrap ingest failed: {exc}")
 
 # ==========================
 # Shutdown Event

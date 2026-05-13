@@ -49,8 +49,12 @@ class RAGRetrieval:
             "_id": 0,
             "source": 1,
             "pdf_path": 1,
+            "json_path": 1,
             "chunk_index": 1,
             "page_number": 1,
+            "title": 1,
+            "summary": 1,
+            "keywords": 1,
             "text": 1,
             "embedding": 1,
         }

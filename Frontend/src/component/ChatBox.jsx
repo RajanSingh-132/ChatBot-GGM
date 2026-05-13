@@ -1,17 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
-import { sendMessage, sendPdfMessage, uploadPdf } from "../api";
+import { sendMessage } from "../api";
 import Message from "./Message";
 
 const ChatBox = ({ chat, chats, setChats, refreshTick = 0 }) => {
 
   const [input, setInput] = useState("");
   const [isListening, setIsListening] = useState(false);
-  const [selectedSource, setSelectedSource] = useState("");
-  const [uploading, setUploading] = useState(false);
-  const [uploadMessage, setUploadMessage] = useState("");
+  const [isVoiceSupported, setIsVoiceSupported] = useState(true);
+  const [showScrollDown, setShowScrollDown] = useState(false);
+  const chatBoxRef = useRef(null);
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
-  const fileInputRef = useRef(null);
 
   
 
@@ -20,11 +19,22 @@ const ChatBox = ({ chat, chats, setChats, refreshTick = 0 }) => {
     scrollToBottom();
   }, [chat.messages]);
 
+  const updateScrollIndicator = () => {
+    const el = chatBoxRef.current;
+    if (!el) return;
+
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowScrollDown(distanceFromBottom > 140);
+  };
+
   useEffect(() => {
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
 
-    if (!SpeechRecognition) return;
+    if (!SpeechRecognition) {
+      setIsVoiceSupported(false);
+      return;
+    }
 
     const recognition = new SpeechRecognition();
     recognition.lang = "en-US";
@@ -48,8 +58,9 @@ const ChatBox = ({ chat, chats, setChats, refreshTick = 0 }) => {
       }
     };
 
-    recognition.onerror = () => {
+    recognition.onerror = (event) => {
       setIsListening(false);
+      console.error("Voice input error:", event?.error || "unknown_error");
     };
 
     recognition.onend = () => {
@@ -66,9 +77,6 @@ const ChatBox = ({ chat, chats, setChats, refreshTick = 0 }) => {
 
   useEffect(() => {
     setInput("");
-    setUploadMessage("");
-    setSelectedSource("");
-    setUploading(false);
 
     const recognition = recognitionRef.current;
     if (recognition) {
@@ -81,6 +89,7 @@ const ChatBox = ({ chat, chats, setChats, refreshTick = 0 }) => {
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    setShowScrollDown(false);
   };
 
   const handleSend = async () => {
@@ -98,15 +107,10 @@ const ChatBox = ({ chat, chats, setChats, refreshTick = 0 }) => {
     updateChatMessages(updatedMessages);
 
     try {
-      const res = selectedSource
-        ? await sendPdfMessage({
-            message: messageText,
-            source: selectedSource,
-          })
-        : await sendMessage({
-            user_id: "user123",
-            message: messageText
-          });
+      const res = await sendMessage({
+        user_id: "user123",
+        message: messageText
+      });
 
       const botMessage = {
         sender: "bot",
@@ -137,45 +141,15 @@ const ChatBox = ({ chat, chats, setChats, refreshTick = 0 }) => {
     }
   };
 
-  const handlePickFile = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileSelected = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-
-    setUploading(true);
-    setUploadMessage("Uploading PDF...");
-
-    const uploadResult = await uploadPdf(file);
-    if (!uploadResult.success) {
-      setUploadMessage(uploadResult.error || "Upload failed.");
-      setUploading(false);
-      return;
-    }
-
-    const source =
-      uploadResult.data?.source ||
-      uploadResult.data?.data?.source ||
-      "";
-    const label =
-      uploadResult.data?.display_name ||
-      uploadResult.data?.data?.display_name ||
-      file.name.replace(/\.[^.]+$/, "") ||
-      "Uploaded PDF";
-    setUploadMessage(`Uploaded "${label}".`);
-    if (source) {
-      setSelectedSource(source);
-    }
-    setUploading(false);
-  };
-
   const handleActionButton = () => {
     const hasText = input.trim().length > 0;
     if (hasText) {
       handleSend();
+      return;
+    }
+
+    if (!isVoiceSupported) {
+      console.warn("Voice input is not supported in this browser.");
       return;
     }
 
@@ -193,49 +167,42 @@ const ChatBox = ({ chat, chats, setChats, refreshTick = 0 }) => {
       setIsListening(true);
     } catch (error) {
       setIsListening(false);
-      console.error(error);
+      console.error("Could not start voice input:", error);
     }
+
   };
 
   const hasText = input.trim().length > 0;
 
   return (
     <div className="chat-container">
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".pdf,application/pdf"
-        onChange={handleFileSelected}
-        style={{ display: "none" }}
-      />
-
       {/* Messages */}
-      <div className="chat-box">
+      <div className="chat-box" ref={chatBoxRef} onScroll={updateScrollIndicator}>
         {chat.messages.map((msg, index) => (
           <Message key={index} msg={msg} />
         ))}
         <div ref={messagesEndRef} />
       </div>
+      {showScrollDown ? (
+        <button
+          type="button"
+          className="scroll-down-btn"
+          onClick={scrollToBottom}
+          aria-label="Scroll to latest messages"
+          title="Scroll down"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 4a1 1 0 0 1 1 1v11.6l4.3-4.3a1 1 0 1 1 1.4 1.4l-6 6a1 1 0 0 1-1.4 0l-6-6a1 1 0 0 1 1.4-1.4L11 16.6V5a1 1 0 0 1 1-1z"
+              fill="currentColor"
+            />
+          </svg>
+        </button>
+      ) : null}
 
       {/* Input */}
       <div className="input-box">
-        {uploadMessage ? <div className="upload-status">{uploadMessage}</div> : null}
         <div className="input-row">
-          <button
-            type="button"
-            className="upload-icon-btn"
-            onClick={handlePickFile}
-            disabled={uploading}
-            aria-label={uploading ? "Uploading PDF" : "Upload PDF"}
-            title={uploading ? "Uploading PDF..." : "Upload PDF"}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M5 20h14v-2H5v2zm7-17-7 7h4v6h6v-6h4l-7-7z"
-                fill="currentColor"
-              />
-            </svg>
-          </button>
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}

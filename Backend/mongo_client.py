@@ -17,9 +17,9 @@ logging.basicConfig(level=logging.INFO)
 
 
 class MongoDBClient:
-    """MongoDB client focused on the Zsave embedding collection."""
+    """MongoDB client focused on the RAG embedding collection."""
 
-    ZSAVE_COLLECTION = "Zsave"
+    ZSAVE_COLLECTION = os.getenv("RAG_COLLECTION", "Zdata")
 
     def __init__(self, uri: Optional[str] = None, db_name: Optional[str] = None, max_retries: int = 5, retry_delay: int = 2):
         self.uri = uri or os.getenv("MONGO_URI")
@@ -82,9 +82,10 @@ class MongoDBClient:
 
     def _create_indexes(self):
         if self.zsave_collection is None:
-            raise RuntimeError("Zsave collection is not initialized.")
+            raise RuntimeError("RAG collection is not initialized.")
         self.zsave_collection.create_index("source", name="idx_source")
         self.zsave_collection.create_index("ingested_at", name="idx_ingested_at")
+        self.zsave_collection.create_index("created_at", name="idx_created_at")
         self.zsave_collection.create_index([("source", 1), ("chunk_index", 1)], name="idx_source_chunk")
 
     def close(self):
